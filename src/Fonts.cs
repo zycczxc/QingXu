@@ -65,10 +65,10 @@ namespace QingXu
 
         void EditFonts()
         {
-            OpenSheet("任务字体", 570);
+            OpenSheet(L("任务字体", "Task fonts"), 570, settings: true, back: true);
             var han = SelectedFont(ChineseFonts, book.ChineseFont);
             var latin = SelectedFont(EnglishFonts, book.EnglishFont);
-            var sample = Label("明天 09:30 和 Alex 核对设计稿", 26);
+            var sample = Label(L("明天 09:30 和 Alex 核对设计稿", "Review designs · 明天 09:30"), 26);
             sample.HorizontalAlignment = HorizontalAlignment.Center;
             var preview = Frame(sample, 9, "#FFF4CD");
             preview.Height = 72;
@@ -76,10 +76,10 @@ namespace QingXu
             preview.Background = new ImageBrush(paper) { Stretch = Stretch.UniformToFill };
             sheet.Children.Add(preview);
 
-            Section("中文");
+            Section(L("中文", "Chinese"));
             var chineseGrid = new UniformGrid { Columns = 2 };
             sheet.Children.Add(chineseGrid);
-            Section("英文与数字");
+            Section(L("英文与数字", "English and numbers"));
             var englishGrid = new UniformGrid { Columns = 2 };
             sheet.Children.Add(englishGrid);
 
@@ -92,12 +92,12 @@ namespace QingXu
                     () => latin == font, delegate { latin = font; refresh(); });
 
             var actions = new DockPanel { Margin = new Thickness(0,18,0,0), LastChildFill = false };
-            DockTo(actions, Chip("恢复默认", delegate {
+            DockTo(actions, Chip(L("恢复默认", "Reset"), delegate {
                 han = ChineseFonts[0];
                 latin = EnglishFonts[0];
                 refresh();
             }), Dock.Left);
-            var save = ActionButton("保存", delegate {
+            var save = ActionButton(L("保存", "Save"), delegate {
                 book.ChineseFont = han.Id;
                 book.EnglishFont = latin.Id;
                 ApplyWritingFont();
@@ -110,22 +110,40 @@ namespace QingXu
             save.Foreground = Brushes.White;
             save.IsDefault = true;
             DockTo(actions, save, Dock.Right);
-            var cancel = ActionButton("取消", Preferences);
+            var cancel = ActionButton(L("取消", "Cancel"), Preferences);
             cancel.Width = 68;
             DockTo(actions, cancel, Dock.Right);
             sheet.Children.Add(actions);
             refresh();
         }
 
-        static Action AddFontChoice(UniformGrid grid, FontChoice font, FontFamily family, Func<bool> selected, Action select)
+        string FontName(FontChoice font)
+        {
+            if (!English) return font.Name;
+            if (font == EnglishFonts[0]) return "Match Chinese";
+            if (font == ChineseFonts[0]) return "Original";
+            switch (font.Id)
+            {
+                case "wenkai": return "LXGW WenKai";
+                case "yuan": return "975 Yuan";
+                case "sans": return "Source Han Sans";
+                case "serif": return "Source Han Serif";
+                case "smiley": return "Smiley Sans";
+                case "mashanzheng": return "Ma Shan Zheng";
+                case "zcoolkuaile": return "ZCOOL KuaiLe";
+                default: return font.Name;
+            }
+        }
+
+        Action AddFontChoice(UniformGrid grid, FontChoice font, FontFamily family, Func<bool> selected, Action select)
         {
             var row = new DockPanel();
             var check = Glyph("check", Accent, 17);
             DockTo(row, check, Dock.Right);
-            var name = Label(font.Name, 19);
+            var name = Label(FontName(font), 19);
             name.FontFamily = family;
             row.Children.Add(name);
-            var button = ActionButton(row, select, font.Name);
+            var button = ActionButton(row, select, FontName(font));
             button.Height = 43;
             button.Margin = new Thickness(2);
             button.Padding = new Thickness(12,0,12,0);
@@ -133,9 +151,9 @@ namespace QingXu
             grid.Children.Add(button);
             return delegate {
                 bool active = selected();
-                button.Background = Paint(active ? "#DDEEDC" : "#F6F1DD");
+                button.Background = Paint(active ? "#D7EFE4" : "#FFFFFF");
                 check.Visibility = active ? Visibility.Visible : Visibility.Hidden;
-                System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "已选择" : "");
+                System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? L("已选择", "Selected") : "");
             };
         }
     }

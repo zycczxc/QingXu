@@ -137,9 +137,9 @@ namespace QingXu
                 UpdateAttachments(task, changed);
             }
             var feedback = new List<string>();
-            if (added.Count > 0) feedback.Add("已关联 " + added.Count + " 项");
-            if (accepted.Count > added.Count) feedback.Add("忽略重复 " + (accepted.Count - added.Count) + " 项");
-            if (paths.Length > accepted.Count) feedback.Add("仅支持可访问的 TXT、MD 和文件夹");
+            if (added.Count > 0) feedback.Add(L("已关联 ", "Linked: ") + added.Count + L(" 项", ""));
+            if (accepted.Count > added.Count) feedback.Add(L("忽略重复 ", "Skipped duplicates: ") + (accepted.Count - added.Count) + L(" 项", ""));
+            if (paths.Length > accepted.Count) feedback.Add(L("仅支持可访问的 TXT、MD 和文件夹", "Choose accessible TXT or MD files or folders"));
             AttachmentFeedback(host, String.Join(" · ", feedback));
             return accepted.Count > 0;
         }
@@ -177,27 +177,27 @@ namespace QingXu
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                MessageBox.Show(host, "无法打开 " + FileLabel(path) + "\n" + ex.Message, "轻序 · 便签附件");
+                MessageBox.Show(host, L("无法打开 ", "Cannot open ") + FileLabel(path) + "\n" + ex.Message, L("轻序 · 便签附件", "QingXu · Attachments"));
             }
         }
 
         void RepairMenu(Window host, Todo task, string path, Action changed)
         {
             var menu = new ContextMenu { PlacementTarget = host, Placement = PlacementMode.MousePoint };
-            var message = Label("无法访问  " + FileLabel(path), 13, Gray);
+            var message = Label(L("无法访问  ", "Unavailable: ") + FileLabel(path), 13, Gray);
             message.MaxWidth = 260;
             menu.Items.Add(new MenuItem { Header = message, IsEnabled = false });
             foreach (bool folder in new[] { false, true })
             {
-                var option = new MenuItem { Header = folder ? "重新选择文件夹…" : "重新选择文件…" };
+                var option = new MenuItem { Header = folder ? L("重新选择文件夹…", "Locate folder…") : L("重新选择文件…", "Locate file…") };
                 option.Click += delegate {
                     string replacement = PickFiles(host, folder, false).FirstOrDefault();
                     if (replacement == null) return;
                     var files = FilesFor(task);
                     int index = files.IndexOf(path);
                     if (index < 0) return;
-                    if (!SupportedAttachment(replacement)) { AttachmentFeedback(host, "请选择 TXT、MD 或文件夹"); return; }
-                    if (files.Contains(replacement, PathComparer)) { AttachmentFeedback(host, "该项目已关联"); return; }
+                    if (!SupportedAttachment(replacement)) { AttachmentFeedback(host, L("请选择 TXT、MD 或文件夹", "Choose a TXT or MD file or folder")); return; }
+                    if (files.Contains(replacement, PathComparer)) { AttachmentFeedback(host, L("该项目已关联", "Already linked")); return; }
                     files[index] = replacement;
                     UpdateAttachments(task, changed);
                 };
@@ -223,7 +223,7 @@ namespace QingXu
             var icon = Line();
             icon.Children.Add(Glyph("clip", Accent, 16));
             string label = count == 0 ? "" : " " + count;
-            if (showName) label = count == 0 ? "  添加附件" : "  " + FileLabel(files[0]) + (count > 1 ? "  ·  共 " + count + " 项" : "");
+            if (showName) label = count == 0 ? L("  添加附件", "  Attach") : "  " + FileLabel(files[0]) + (count > 1 ? L("  ·  共 ", "  ·  Total: ") + count + L(" 项", "") : "");
             if (label.Length > 0)
             {
                 var caption = Label(label, 13, Accent, true);
@@ -232,7 +232,7 @@ namespace QingXu
             }
             Button clip = null;
             clip = ActionButton(icon, () => AttachmentMenu(clip, host, task, changed),
-                "便签附件 · 可拖入 TXT、MD 文件和文件夹" + (count > 0 ? "\n" + String.Join("\n", files.Take(4)) : ""));
+                L("便签附件 · 可拖入 TXT、MD 文件和文件夹", "Attachments · Drop TXT or MD files or folders here") + (count > 0 ? "\n" + String.Join("\n", files.Take(4)) : ""));
             clip.Height = 28;
             clip.Padding = new Thickness(4,0,4,0);
             return clip;
@@ -245,7 +245,7 @@ namespace QingXu
             if (files == null || files.Count == 0)
             {
                 if (task == null) Place(sheet, clip, 119,172);
-                else if (host == mini) Place(sheet, clip, 14,193);
+                else if (host == mini) Place(sheet, clip, 43,193);
                 else Place(sheet, clip, 242,195);
                 return;
             }
@@ -278,11 +278,11 @@ namespace QingXu
             }
         }
 
-        static string[] PickFiles(Window host, bool folder, bool multiple)
+        string[] PickFiles(Window host, bool folder, bool multiple)
         {
             if (folder)
             {
-                using (var picker = new Forms.FolderBrowserDialog { Description = "选择要关联的文件夹" })
+                using (var picker = new Forms.FolderBrowserDialog { Description = L("选择要关联的文件夹", "Choose a folder to link") })
                 {
                     if (picker.ShowDialog(new DialogOwner(host)) == Forms.DialogResult.OK)
                         return new[] { picker.SelectedPath };
@@ -291,7 +291,7 @@ namespace QingXu
             else
             {
                 var picker = new OpenFileDialog {
-                    Multiselect = multiple, Filter = "文本和 Markdown 文件|*.txt;*.md"
+                    Multiselect = multiple, Filter = L("文本和 Markdown 文件|*.txt;*.md", "Text and Markdown files|*.txt;*.md")
                 };
                 if (picker.ShowDialog(host) == true) return picker.FileNames;
             }
@@ -323,19 +323,19 @@ namespace QingXu
                         files.Remove(path);
                         files.Insert(0, path);
                         UpdateAttachments(task, changed);
-                    }, "置顶，在便签上直接打开");
+                    }, L("置顶，在便签上直接打开", "Pin to note"));
                     pin.IsEnabled = files[0] != path;
                     row.Children.Add(pin);
                     var locate = ActionButton(Glyph("folder", Gray, 16), delegate {
                         menu.IsOpen = false;
                         OpenAttachment(host, task, path, changed, true);
-                    }, "在资源管理器中查看");
+                    }, L("在资源管理器中查看", "Show in Explorer"));
                     row.Children.Add(locate);
                     var remove = ActionButton(Glyph("close", Gray, 14), delegate {
                         menu.IsOpen = false;
                         files.Remove(path);
                         UpdateAttachments(task, changed);
-                    }, "移除链接，保留原文件或文件夹");
+                    }, L("移除链接，保留原文件或文件夹", "Remove link and keep the original"));
                     row.Children.Add(remove);
                     var item = new MenuItem { Header = row, ToolTip = path };
                     item.Click += (s,e) => {
@@ -348,7 +348,7 @@ namespace QingXu
             foreach (bool folder in new[] { false, true })
             {
                 var option = new MenuItem {
-                    Header = folder ? "添加文件夹…" : "添加文件…",
+                    Header = folder ? L("添加文件夹…", "Add folder…") : L("添加文件…", "Add file…"),
                     Icon = Glyph(folder ? "folder" : "plus", Accent, 16)
                 };
                 option.Click += delegate {

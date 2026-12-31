@@ -13,7 +13,7 @@ namespace QingXu
                 new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
         readonly BitmapSource face;
-        readonly bool completed, browsing;
+        readonly bool completed, browsing, fromLeft;
         readonly Rect bounds;
         readonly Geometry outline;
         readonly double checkOffset;
@@ -22,9 +22,10 @@ namespace QingXu
             StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round
         };
 
-        internal TornSheet(FrameworkElement page, bool completed, bool browsing = false)
+        internal TornSheet(FrameworkElement page, bool completed, bool browsing = false, bool fromLeft = false)
         {
             this.completed = completed;
+            this.fromLeft = completed || fromLeft;
             this.browsing = browsing;
             IsHitTestVisible = false;
             Margin = page.Margin;
@@ -88,9 +89,8 @@ namespace QingXu
             if (progress >= 1) return;
             double t = (progress - checkedAt) / (1 - checkedAt);
 
-            // The fold normal points towards the lifted corner. A turn rolls over
-            // the binding, a check lifts the lower left, the dog-ear lifts the right.
-            double angle = -90 + (browsing ? 5 : completed ? -39 : 39) * (1 - t * t);
+            // Mirror the fold and its pivot, keeping the printed face upright.
+            double angle = -90 + (browsing ? 5 : fromLeft ? -39 : 39) * (1 - t * t);
             var rotate = new RotateTransform(angle);
             Rect projected = rotate.TransformBounds(bounds);
             double edge = projected.Right - projected.Width * t;
@@ -105,7 +105,7 @@ namespace QingXu
             // sheet as it swings away from the remaining point of contact.
             double lift = browsing ? 0 : Math.Max(0, (t - .42) / .58);
             double scale = 1 - lift * .53;
-            dc.PushTransform(new ScaleTransform(scale, scale, completed ? 57 : bounds.Width - 57, 15));
+            dc.PushTransform(new ScaleTransform(scale, scale, fromLeft ? 57 : bounds.Width - 57, 15));
             dc.PushTransform(new RotateTransform(-angle));
             var flat = new Rect(projected.Left, projected.Top, edge - projected.Left, projected.Height);
             dc.PushClip(new RectangleGeometry(flat));

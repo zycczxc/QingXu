@@ -53,13 +53,30 @@ namespace QingXu
         public string ChineseFont { get; set; }
         [DataMember(EmitDefaultValue = false)]
         public string EnglishFont { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public bool EnglishUI { get; set; }
         // Keep the user's shortcut preference across the switch to Ctrl.
         [DataMember(Name = "DisableSpace")]
         public bool DisableShortcut { get; set; }
         [DataMember(EmitDefaultValue = false)]
+        public int ShortcutKey { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public int ShortcutModifiers { get; set; }
+        [DataMember(EmitDefaultValue = false)]
         public NotePosition NotebookPosition { get; set; }
         [DataMember(EmitDefaultValue = false)]
         public bool TransparentNotes { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public bool ClickThroughNotes { get; set; }
+        // Missing in older files means Ctrl+/. An explicit zero disables the shortcut.
+        [DataMember(EmitDefaultValue = false)]
+        public int? ClickThroughKey { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public int ClickThroughModifiers { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public int? TransparencyKey { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public int TransparencyModifiers { get; set; }
 
         public TaskBook()
         {

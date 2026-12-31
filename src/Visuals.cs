@@ -18,10 +18,19 @@ namespace QingXu
         internal const string Ink = "#20324D";
         internal const string Gray = "#616D69";
         internal static readonly string[] Colors = { "#849290", "#2F7F6F", "#9B651E", "#B64333" };
-        internal static readonly string[] Priorities = { "无优先级", "低优先级", "中优先级", "高优先级" };
+        static readonly string[] ChinesePriorities = { "无优先级", "低优先级", "中优先级", "高优先级" };
+        static readonly string[] EnglishPriorities = { "No priority", "Low", "Medium", "High" };
+        string[] Priorities { get { return English ? EnglishPriorities : ChinesePriorities; } }
         static readonly Dictionary<string, Brush> brushes = new Dictionary<string, Brush>();
         static readonly Dictionary<string, string> paths = new Dictionary<string, string>
         {
+            {"language", "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2 M2 12H22 M12 2C5 7 5 17 12 22C19 17 19 7 12 2"},
+            {"type", "M3 20L9 4L15 20 M5 15H13 M15 9H22 M18.5 9V20"},
+            {"keys", "M4 5H20Q22 5 22 7V17Q22 19 20 19H4Q2 19 2 17V7Q2 5 4 5Z M6 9h.2 M10 9h.2 M14 9h.2 M18 9h.2 M6 12h.2 M10 12h.2 M14 12h.2 M18 12h.2 M8 15H16"},
+            {"layers", "M2 8L12 3L22 8L12 13Z M2 12L12 17L22 12 M2 16L12 21L22 16"},
+            {"pointer", "M4 3L20 11L13 13L10 20Z M14 14L20 20 M14 4V2 M18 6L20 4"},
+            {"power", "M12 2V11 M6 5A9 9 0 1 0 18 5"},
+            {"help", "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2 M9 9Q9 6 12 6Q15 6 15 9C15 12 12 11 12 14 M12 17v.3"},
             {"play", "M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"},
             {"pause", "M6 4H9V20H6Z M15 4H18V20H15Z"},
             {"sort", "M3 6H21 M3 12H15 M3 18H9"},

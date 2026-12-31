@@ -18,8 +18,9 @@ namespace QingXu
         LiftedPage lifted;
         Canvas underneath;
         Todo movingTask;
-        Point pressPoint, originalPosition;
-        bool clickTitle, clickCorner;
+        Point pressPoint, originalPosition, pageGrip;
+        bool clickTitle;
+        bool? cornerRight;
 
         void PostNote(Todo task, Point position)
         {
@@ -28,7 +29,7 @@ namespace QingXu
             task.InProgress = true;
             task.Deferred = false;
             Commit();
-            if (IsVisible && !dirty) Notice("已贴到桌面，隐藏轻序后可见");
+            if (IsVisible && !dirty) Notice(L("已贴到桌面，隐藏轻序后可见", "Posted. Hide QingXu to see the note."));
         }
 
         void PutBack(Todo task)
@@ -85,7 +86,7 @@ namespace QingXu
         {
             if (sticky == null) sticky = Bitmap("Sticky.png");
             var paperGrid = new Grid { Background = new ImageBrush(sticky) };
-            var window = PaperWindow(paperGrid, "轻序 · 桌面便签", 282);
+            var window = PaperWindow(paperGrid, L("轻序 · 桌面便签", "QingXu · Desktop note"), 282);
             EnableFileDrop(window, paths => Attach(window, task, paths));
             paperGrid.MouseLeftButtonDown += (s,e) => BeginNoteDrag(window, task, e);
             var content = new Canvas { Background = Brushes.Transparent, Margin = new Thickness(24,28,24,32) };
@@ -162,16 +163,17 @@ namespace QingXu
             }
         }
 
-        void BeginNoteDrag(Window source, Todo task, MouseButtonEventArgs e, bool corner = false)
+        void BeginNoteDrag(Window source, Todo task, MouseButtonEventArgs e, bool? rightCorner = null)
         {
             if (dragSource != null || !source.CaptureMouse()) return;
             if (source == mini) StopPageMotion();
             dragSource = source;
             pressPoint = MousePosition(source);
+            if (source == mini && task != null) pageGrip = e.GetPosition(page);
             movingTask = task;
             originalPosition = new Point(source.Left, source.Top);
             clickTitle = e.OriginalSource is TextBlock;
-            clickCorner = corner;
+            cornerRight = rightCorner;
             source.MouseMove += MoveNote;
             source.MouseLeftButtonUp += DropNote;
             source.LostMouseCapture += CancelNote;
@@ -195,7 +197,12 @@ namespace QingXu
         void TrackNote(Point pointer)
         {
             Vector offset = pointer - pressPoint;
-            if (movingNote == null && offset.Length < 6) return;
+            if (movingNote == null && offset.Length < 6)
+            {
+                // Even a small pull cancels the corner's click-to-post shortcut.
+                if (offset.LengthSquared > 0) cornerRight = null;
+                return;
+            }
             Point position = originalPosition + offset;
             // The binding belongs to the whole notebook, including its blank page.
             if (movingTask == null)
@@ -211,8 +218,8 @@ namespace QingXu
                 lifted.Pull(offset);
                 if (lifted.Detached)
                 {
-                    movingNote.Left = position.X + page.Margin.Left - LiftedPage.Border;
-                    movingNote.Top = position.Y + page.Margin.Top - LiftedPage.Border;
+                    movingNote.Left = position.X + page.Margin.Left - lifted.Border;
+                    movingNote.Top = position.Y + page.Margin.Top - lifted.Border;
                 }
                 if (!movingNote.IsVisible) movingNote.Show();
                 return;
@@ -237,13 +244,14 @@ namespace QingXu
             underneath.IsHitTestVisible = false;
             notebook.Children.Insert(0, underneath);
 
-            lifted = new LiftedPage(page, clickCorner || pressPoint.X >= mini.Left + mini.Width / 2);
+            SetCurl(false);
+            lifted = new LiftedPage(page, pageGrip);
             var surface = new Grid();
             surface.Children.Add(lifted);
-            movingNote = PaperWindow(surface, "轻序 · 撕下便签", lifted.Height);
+            movingNote = PaperWindow(surface, L("轻序 · 撕下便签", "QingXu · Tear off note"), lifted.Height);
             movingNote.Width = lifted.Width;
-            movingNote.Left = mini.Left + page.Margin.Left - LiftedPage.Border;
-            movingNote.Top = mini.Top + page.Margin.Top - LiftedPage.Border;
+            movingNote.Left = mini.Left + page.Margin.Left - lifted.Border;
+            movingNote.Top = mini.Top + page.Margin.Top - lifted.Border;
             movingNote.IsHitTestVisible = false;
             page.Opacity = 0;
         }
@@ -326,7 +334,7 @@ namespace QingXu
             }
             if (moving == null)
             {
-                if (drop && clickCorner) PostNote(task, FreeSpot());
+                if (drop && cornerRight.HasValue) PostFromCorner(task, cornerRight.Value);
                 else if (drop && clickTitle) Reveal();
                 return;
             }

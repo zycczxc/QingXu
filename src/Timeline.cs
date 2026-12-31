@@ -29,14 +29,13 @@ namespace QingXu
                     return;
                 }
                 DateTime time = TimeAt(e.GetPosition(timeline).X);
-                PositionCursor(time, time.Date != DateTime.Today ? "明天 " : "");
+                PositionCursor(time, time.Date != DateTime.Today ? L("明天 ", "Tomorrow ") : "");
             };
             timeline.MouseLeave += delegate { PositionCursor(DateTime.Now, ""); };
             timeline.MouseLeftButtonDown += (s,e) => {
                 Edit(null, false, true, TimeAt(e.GetPosition(timeline).X));
                 e.Handled = true;
             };
-            timeline.ToolTip = "单击刻度新建提醒，单击圆点编辑任务";
             ToolTipService.SetInitialShowDelay(timeline, 1200);
         }
 
@@ -59,7 +58,7 @@ namespace QingXu
             if (instant > DateTime.Today && instant.TimeOfDay == TimeSpan.Zero && prefix.Length > 0 &&
                 Mouse.GetPosition(timeline).X > timeline.ActualWidth / 2) x = TimeX(1440);
             clockLabel.Text = prefix + instant.ToString("HH:mm");
-            clockTag.Width = prefix.Length > 0 ? 83 : 51;
+            clockTag.Width = prefix.Length > 0 ? (English ? 117 : 83) : 51;
             Canvas.SetLeft(clockTag, Math.Max(0, Math.Min(x - clockTag.Width / 2, timeline.ActualWidth - clockTag.Width)));
             Canvas.SetLeft(cursorLine, x - 1);
         }
@@ -110,7 +109,7 @@ namespace QingXu
                 var button = ActionButton(dot, () => {
                     if (group.Count() == 1) Edit(task, false, true);
                     else {
-                        OpenSheet("附近的提醒");
+                        OpenSheet(L("附近的提醒", "Nearby reminders"));
                         foreach (var entry in group.OrderBy(t => t.Reminder))
                             Choice(entry.Reminder.Value.ToString("HH:mm") + "     " + entry.Title, false, () => Edit(entry, false, true));
                     }

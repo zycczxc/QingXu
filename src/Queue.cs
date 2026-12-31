@@ -70,7 +70,7 @@ namespace QingXu
                 matches,
                 matches.Where(t => t.Priority == 3).ToList()
             };
-            var labels = new[] { "后续", "全部", "重要" };
+            var labels = new[] { L("后续", "Later"), L("全部", "All"), L("重要", "High") };
             for (int i = 0; i < filters.Length; i++)
             {
                 bool selected = i == (int)filter;
@@ -85,8 +85,8 @@ namespace QingXu
             later.Height = Math.Max(1, queue.Count) * LaterHeight;
             if (queue.Count == 0)
             {
-                var text = query != "" ? "没有匹配的任务" : filter == View.Important ? "高优先级任务会显示在这里" :
-                    filter == View.All ? "还没有待办任务" : "把稍后处理的任务拖到这里";
+                var text = query != "" ? L("没有匹配的任务", "No matches") : filter == View.Important ? L("高优先级任务会显示在这里", "High priority tasks appear here") :
+                    filter == View.All ? L("还没有待办任务", "No tasks yet") : L("把稍后处理的任务拖到这里", "Drag tasks here for later");
                 var hint = Label(text, 13, "#65736D");
                 Canvas.SetLeft(hint, 16);
                 Canvas.SetTop(hint, 16);

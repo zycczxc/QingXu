@@ -2,6 +2,39 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="White" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Grid.Resources>
+    <Style x:Key="PreferenceSwitch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border Background="Transparent" Padding="2,7">
+              <Border Name="FocusRing" CornerRadius="16" Padding="2" BorderThickness="1" BorderBrush="Transparent">
+                <Border Name="Rail" CornerRadius="12" Width="42" Height="24" Background="#A8B6B2">
+                  <Ellipse Name="Knob" Width="18" Height="18" Margin="3" Fill="White" HorizontalAlignment="Left">
+                  </Ellipse>
+                </Border>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Rail" Property="Background" Value="#187966"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="FocusRing" Property="BorderBrush" Value="#94C9BA"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="BorderBrush" Value="#19745F"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Knob" Property="Width" Value="21"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="HistoryCheck" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
@@ -40,6 +73,9 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <ControlTemplate x:Key="PaperCorner" TargetType="Button">
+      <Border Background="Transparent"/>
+    </ControlTemplate>
     <Style TargetType="Button">
       <Setter Property="Padding" Value="6"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -101,32 +137,32 @@
       <Grid Name="Brand" Background="Transparent">
         <StackPanel Name="Identity" Orientation="Horizontal" Margin="24,0,0,0" VerticalAlignment="Center">
           <Image Name="Logo" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Name="Wordmark" Text="轻序" FontSize="31" Foreground="#20324D" VerticalAlignment="Center" Margin="12,0,0,1"/>
+          <TextBlock Name="Wordmark" FontSize="31" Foreground="#20324D" VerticalAlignment="Center" Margin="12,0,0,1"/>
         </StackPanel>
         <Border Name="FindBox" CornerRadius="11" Background="#95FFFDEF" Margin="18,0,60,0" Height="40" Visibility="Collapsed">
           <Grid Margin="9,0">
-            <TextBlock Name="FindHint" Text="搜索任务或附件名" Margin="3,0" VerticalAlignment="Center" Foreground="#6D746C"/>
+            <TextBlock Name="FindHint" Margin="3,0" VerticalAlignment="Center" Foreground="#6D746C"/>
             <TextBox Name="Find" Foreground="#20324D" CaretBrush="#206859"/>
           </Grid>
         </Border>
-        <Button Name="Search" Width="38" Height="38" Margin="0,0,16,0" HorizontalAlignment="Right" ToolTip="搜索任务  Ctrl+F"/>
+        <Button Name="Search" Width="38" Height="38" Margin="0,0,16,0" HorizontalAlignment="Right"/>
       </Grid>
       <Grid Grid.Row="1" Margin="11,0,5,0">
         <StackPanel Name="Filters" Orientation="Horizontal" VerticalAlignment="Center"/>
-        <Button Name="AddLater" Width="34" Height="34" HorizontalAlignment="Right" ToolTip="添加到后续任务"/>
+        <Button Name="AddLater" Width="34" Height="34" HorizontalAlignment="Right"/>
       </Grid>
       <ScrollViewer Name="LaterScroll" Grid.Row="2" Margin="10,4,5,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
         <Canvas Name="Later" Margin="0,0,6,0" VerticalAlignment="Top" Background="Transparent"/>
       </ScrollViewer>
       <Border Grid.Row="3" Margin="23,0" BorderBrush="#4D74938E" BorderThickness="0,1,0,0">
         <Grid Margin="-6,0">
-          <Button Name="History" HorizontalAlignment="Left" Height="38" Padding="8,0" ToolTip="查看已完成的任务">
+          <Button Name="History" HorizontalAlignment="Left" Height="38" Padding="8,0">
             <StackPanel Name="HistoryContent" Orientation="Horizontal">
-              <TextBlock Text="已完成" Margin="10,0,8,0" VerticalAlignment="Center" FontSize="14" Foreground="#324E53"/>
+              <TextBlock Name="HistoryLabel" Margin="10,0,8,0" VerticalAlignment="Center" FontSize="14" Foreground="#324E53"/>
               <TextBlock Name="DoneCount" Foreground="#516764" FontSize="13" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <Button Name="Settings" HorizontalAlignment="Right" Width="38" Height="38" ToolTip="设置"/>
+          <Button Name="Settings" HorizontalAlignment="Right" Width="38" Height="38"/>
         </Grid>
       </Border>
     </Grid>
@@ -137,18 +173,18 @@
     </Grid.RowDefinitions>
     <Grid Name="Header" Background="Transparent">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,11,15,0">
-        <Button Name="Pin" Width="34" Height="30" ToolTip="窗口置顶"/>
-        <Button Name="Minimize" Width="34" Height="30" ToolTip="最小化"/>
-        <Button Name="Close" Width="34" Height="30" ToolTip="隐藏到托盘  Esc"/>
+        <Button Name="Pin" Width="34" Height="30"/>
+        <Button Name="Minimize" Width="34" Height="30"/>
+        <Button Name="Close" Width="34" Height="30"/>
       </StackPanel>
       <StackPanel Margin="37,0,0,10" VerticalAlignment="Bottom" Orientation="Horizontal">
         <Grid>
           <Path Data="M3 30 Q63 28 126 26 L4 33 Q66 32 126 31" StrokeThickness="9" Stroke="#93EAC65C" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-          <TextBlock Name="FocusTitle" Text="当前聚焦" FontSize="32" Foreground="#20324D"/>
+          <TextBlock Name="FocusTitle" FontSize="32" Foreground="#20324D"/>
         </Grid>
         <TextBlock Name="Today" FontSize="18" Foreground="#5D6E68" Margin="17,0,0,3" VerticalAlignment="Bottom"/>
       </StackPanel>
-      <Button Name="Sort" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,28,9" Height="35" Padding="10,0" ToolTip="排序和聚焦数量">
+      <Button Name="Sort" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,28,9" Height="35" Padding="10,0">
         <StackPanel Name="SortContent" Orientation="Horizontal">
           <TextBlock Name="Mode" FontSize="13" Foreground="#51645D" Margin="7,0" VerticalAlignment="Center"/>
         </StackPanel>
@@ -167,35 +203,35 @@
     <Border Name="Composer" Grid.Row="3" Height="62" VerticalAlignment="Center" Margin="32,0,32,12" CornerRadius="8" Background="#F0FFFDF0" BorderBrush="#C0CAB5" BorderThickness="1">
       <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity=".08" Color="#664B23"/></Border.Effect>
       <DockPanel Margin="12,0,11,0">
-        <Button Name="New" Width="33" Height="35" ToolTip="新建任务  Ctrl+N"/>
-        <Button Name="Submit" DockPanel.Dock="Right" Width="38" Height="38" Padding="0" Background="#206859" ToolTip="添加任务  Enter"/>
+        <Button Name="New" Width="33" Height="35"/>
+        <Button Name="Submit" DockPanel.Dock="Right" Width="38" Height="38" Padding="0" Background="#206859"/>
         <Border DockPanel.Dock="Right" Width="1" Background="#CBD3BF" Height="21" Margin="10,0,15,0"/>
-        <Button Name="Priority" DockPanel.Dock="Right" Width="36" Height="36" ToolTip="优先级"/>
-        <Button Name="Alarm" DockPanel.Dock="Right" Width="36" Height="36" ToolTip="定时提醒"/>
+        <Button Name="Priority" DockPanel.Dock="Right" Width="36" Height="36"/>
+        <Button Name="Alarm" DockPanel.Dock="Right" Width="36" Height="36"/>
         <Border Name="Suggestion" DockPanel.Dock="Right" Background="#DEEFE0" CornerRadius="9" Height="30" Margin="0,0,5,0" Visibility="Collapsed">
           <StackPanel Orientation="Horizontal">
-            <Button Name="ReviewTime" FontSize="12" FontWeight="SemiBold" Padding="9,0,3,0" ToolTip="调整识别的提醒时间"/>
-            <Button Name="KeepText" Padding="5,0,8,0" ToolTip="将这次输入完整保留为标题"/>
+            <Button Name="ReviewTime" FontSize="12" FontWeight="SemiBold" Padding="9,0,3,0"/>
+            <Button Name="KeepText" Padding="5,0,8,0"/>
           </StackPanel>
         </Border>
         <Grid Margin="7,0">
-          <TextBlock Name="Hint" Text="写下任务，例如「明天 09:30 设计评审」" Foreground="#73796B" FontSize="17" VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0"/>
+          <TextBlock Name="Hint" Foreground="#73796B" FontSize="17" VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0"/>
           <TextBox Name="Input" FontSize="19" MaxLength="300"/>
         </Grid>
       </DockPanel>
     </Border>
   </Grid>
   <Canvas Name="DragLayer" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
-  <Grid Name="Shade" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#59312B1D">
+  <Grid Name="Shade" FocusVisualStyle="{x:Null}" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#59312B1D">
     <Border Name="Sheet" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="13" Padding="26,22,26,24" Background="#FFFBE9" Width="444">
       <Border.Effect><DropShadowEffect ShadowDepth="8" BlurRadius="38" Opacity=".17" Color="#392D18"/></Border.Effect>
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="SheetContent"/></ScrollViewer>
+      <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="SheetContent"/></ScrollViewer>
     </Border>
   </Grid>
   <Border Grid.ColumnSpan="2" Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,20,0,0" Background="#244B44" CornerRadius="12" Padding="16,8" MaxWidth="610">
     <StackPanel Orientation="Horizontal">
       <TextBlock Name="ToastText" Foreground="White" FontSize="14" MaxWidth="470" TextWrapping="Wrap" VerticalAlignment="Center"/>
-      <Button Name="Undo" Margin="12,0,0,0" Foreground="#FFE593" Content="撤销"/>
+      <Button Name="Undo" Margin="12,0,0,0" Foreground="#FFE593"/>
     </StackPanel>
   </Border>
 </Grid>

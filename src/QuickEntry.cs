@@ -10,8 +10,8 @@ namespace QingXu
     {
         // Match a time expression only at the start, separated from the task by whitespace.
         static readonly Regex SchedulePrefix = new Regex(
-            @"^(?:(?<delay>[1-9][0-9]{0,3})\s*分钟后|(?<day>今天|明天|后天)?\s*(?<hour>[01]?[0-9]|2[0-3])[:：](?<minute>[0-5][0-9]))\s+(?<task>.+)$",
-            RegexOptions.CultureInvariant);
+            @"^(?:(?<delay>[1-9][0-9]{0,3})\s*分钟后|in\s+(?<delay>[1-9][0-9]{0,3})\s*(?:min|minutes?)|(?<day>今天|明天|后天|today|tomorrow)?\s*(?<hour>[01]?[0-9]|2[0-3])[:：](?<minute>[0-5][0-9]))\s+(?<task>.+)$",
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         bool literalTitle;
         Border suggestion;
 
@@ -24,7 +24,7 @@ namespace QingXu
             if (match.Groups["delay"].Success)
                 return now.AddMinutes(Int32.Parse(match.Groups["delay"].Value));
             string day = match.Groups["day"].Value;
-            var point = now.Date.AddDays(day == "明天" ? 1 : day == "后天" ? 2 : 0)
+            var point = now.Date.AddDays(day == "明天" || day.Equals("tomorrow", StringComparison.OrdinalIgnoreCase) ? 1 : day == "后天" ? 2 : 0)
                 .AddHours(Int32.Parse(match.Groups["hour"].Value))
                 .AddMinutes(Int32.Parse(match.Groups["minute"].Value));
             return day.Length == 0 && point <= now ? point.AddDays(1) : point;

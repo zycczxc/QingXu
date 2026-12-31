@@ -17,7 +17,7 @@ namespace QingXu
         {
             var task = existing ?? (laterTask ? new Todo() : draft);
             var attachments = new Border { HorizontalAlignment = HorizontalAlignment.Right };
-            OpenSheet(existing != null ? "编辑任务" : laterTask ? "添加到后续任务" : "新建任务", 668, attachments);
+            OpenSheet(existing != null ? L("编辑任务", "Edit task") : laterTask ? L("添加到后续任务", "Add to Later") : L("新建任务", "New task"), 668, attachments);
             var form = new StackPanel { Background = Brushes.Transparent };
             sheet.Children.Add(form);
             string titleText = task.Title ?? "";
@@ -29,7 +29,7 @@ namespace QingXu
             if (dropped != null && String.IsNullOrWhiteSpace(titleText)) titleText = FileLabel(dropped[0]);
             var title = new TextBox {
                 Text = titleText, MaxLength = 300,
-                FontSize = 16, FontWeight = FontWeights.SemiBold, ToolTip = "任务名称"
+                FontSize = 16, FontWeight = FontWeights.SemiBold, ToolTip = L("任务名称", "Task name")
             };
             if (CustomWritingFont)
             {
@@ -37,7 +37,7 @@ namespace QingXu
                 title.FontSize = 18;
                 title.FontWeight = FontWeights.Normal;
             }
-            var placeholder = Label("任务名称", 16, Gray);
+            var placeholder = Label(L("任务名称", "Task name"), 16, Gray);
             placeholder.IsHitTestVisible = false;
             placeholder.Margin = new Thickness(14,0,0,0);
             var name = new Grid();
@@ -64,7 +64,7 @@ namespace QingXu
             var levels = Line();
             levels.Margin = new Thickness(0,13,0,0);
             var buttons = new Button[4];
-            var caption = Label("优先级", 13, Gray);
+            var caption = Label(L("优先级", "Priority"), 13, Gray);
             caption.Width = 65;
             levels.Children.Add(caption);
             Action refreshPriority = delegate {
@@ -80,17 +80,17 @@ namespace QingXu
                 int p = i;
                 var content = Line();
                 if (p > 0) content.Children.Add(Level(p));
-                content.Children.Add(new TextBlock { Text = new[] { "无", "  低", "  中", "  高 · 重要" }[p], FontSize = 13 });
+                content.Children.Add(new TextBlock { Text = new[] { L("无", "None"), L("  低", "  Low"), L("  中", "  Medium"), L("  高 · 重要", "  High") }[p], FontSize = 13 });
                 var choice = ActionButton(content, () => { priority = p; refreshPriority(); });
                 choice.Focusable = false;
-                choice.Width = p == 3 ? 96 : 69;
+                choice.Width = English ? 92 : p == 3 ? 96 : 69;
                 choice.Height = 32;
                 buttons[i] = choice;
                 levels.Children.Add(choice);
             }
             refreshPriority();
             form.Children.Add(levels);
-            var picker = new ReminderPicker(task.Reminder, setAlarm, scheduled);
+            var picker = new ReminderPicker(this, task.Reminder, setAlarm, scheduled);
             form.Children.Add(picker.Presets);
             form.Children.Add(picker.Pickers);
 
@@ -99,7 +99,7 @@ namespace QingXu
                 if (String.IsNullOrWhiteSpace(title.Text) && pending.Attachments.Count > 0)
                     title.Text = FileLabel(pending.Attachments[0]);
                 if (String.IsNullOrWhiteSpace(title.Text)) {
-                    picker.Message("请输入任务名称", true);
+                    picker.Message(L("请输入任务名称", "Enter a task name"), true);
                     title.Focus();
                     return;
                 }
@@ -130,7 +130,7 @@ namespace QingXu
                 }
                 input.Focus();
             };
-            var submit = ActionButton(existing == null ? "添加任务" : "保存", save);
+            var submit = ActionButton(existing == null ? L("添加任务", "Add task") : L("保存", "Save"), save);
             submit.Width = 105;
             submit.Height = 39;
             submit.Background = Paint(Accent);
@@ -138,13 +138,13 @@ namespace QingXu
             submit.FontWeight = FontWeights.SemiBold;
             submit.IsDefault = true;
             DockTo(footer, submit, Dock.Right);
-            var cancel = ActionButton("取消", CloseSheet);
+            var cancel = ActionButton(L("取消", "Cancel"), CloseSheet);
             cancel.Width = 65;
             cancel.Margin = new Thickness(0,0,9,0);
             DockTo(footer, cancel, Dock.Right);
             if (existing != null)
             {
-                var trash = ActionButton(Glyph("trash", Gray, 17), () => Remove(task), "删除任务");
+                var trash = ActionButton(Glyph("trash", Gray, 17), () => Remove(task), L("删除任务", "Delete task"));
                 trash.Margin = new Thickness(0,0,9,0);
                 DockTo(footer, trash, Dock.Left);
             }
@@ -173,18 +173,22 @@ namespace QingXu
             bool explicitDay, updating;
             bool validTime = true;
 
-            internal ReminderPicker(DateTime? existing, bool enable, DateTime? initial)
+            readonly Board board;
+            string L(string zh, string en) { return board.L(zh, en); }
+
+            internal ReminderPicker(Board owner, DateTime? existing, bool enable, DateTime? initial)
             {
+                board = owner;
                 original = existing;
                 Presets.Margin = new Thickness(0,9,0,16);
-                var label = Label("提醒", 13, Gray);
-                label.Width = 65;
+                var label = Label(L("提醒", "Reminder"), 13, Gray);
+                label.Width = 72;
                 Presets.Children.Add(label);
-                Shortcut(0, "不提醒", () => null);
-                Shortcut(1, "10 分钟后", () => DateTime.Now.AddMinutes(10));
-                Shortcut(2, "30 分钟后", () => DateTime.Now.AddMinutes(30));
-                Shortcut(3, "1 小时后", () => DateTime.Now.AddHours(1));
-                Shortcut(4, "明早 9 点", () => DateTime.Today.AddDays(1).AddHours(9));
+                Shortcut(0, L("不提醒", "None"), () => null);
+                Shortcut(1, L("10 分钟后", "In 10 min"), () => DateTime.Now.AddMinutes(10));
+                Shortcut(2, L("30 分钟后", "In 30 min"), () => DateTime.Now.AddMinutes(30));
+                Shortcut(3, L("1 小时后", "In 1 hour"), () => DateTime.Now.AddHours(1));
+                Shortcut(4, L("明早 9 点", "Tomorrow 9 AM"), () => DateTime.Today.AddDays(1).AddHours(9));
 
                 Pickers.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(306) });
                 Pickers.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
@@ -250,11 +254,11 @@ namespace QingXu
             {
                 var panel = new StackPanel();
                 var nav = new DockPanel { Height = 36 };
-                var next = ActionButton(Glyph("right", Gray, 17), () => ShowMonth(month.AddMonths(1)), "下个月");
-                var prev = ActionButton(Glyph("left", Gray, 17), () => ShowMonth(month.AddMonths(-1)), "上个月");
+                var next = ActionButton(Glyph("right", Gray, 17), () => ShowMonth(month.AddMonths(1)), L("下个月", "Next month"));
+                var prev = ActionButton(Glyph("left", Gray, 17), () => ShowMonth(month.AddMonths(-1)), L("上个月", "Previous month"));
                 DockTo(nav, next, Dock.Right);
                 DockTo(nav, prev, Dock.Right);
-                var today = ActionButton("今天", () => SelectDay(DateTime.Today));
+                var today = ActionButton(L("今天", "Today"), () => SelectDay(DateTime.Today));
                 today.FontSize = 12;
                 today.Foreground = Paint(Accent);
                 today.Margin = new Thickness(0,0,8,0);
@@ -263,7 +267,7 @@ namespace QingXu
                 nav.Children.Add(monthLabel);
                 panel.Children.Add(nav);
                 var week = new UniformGrid { Columns = 7, Height = 32 };
-                foreach (char c in "一二三四五六日")
+                foreach (char c in L("一二三四五六日", "MTWTFSS"))
                 {
                     var name = Label(c.ToString(), 12, Gray);
                     name.HorizontalAlignment = HorizontalAlignment.Center;
@@ -302,7 +306,7 @@ namespace QingXu
                 if (day.Year < 2 || day.Year > 9998) return;
                 month = new DateTime(day.Year, day.Month, 1);
                 firstCell = month.AddDays(-(((int)month.DayOfWeek + 6) % 7));
-                monthLabel.Text = month.ToString("yyyy 年 M 月");
+                monthLabel.Text = month.ToString(L("yyyy 年 M 月", "MMM yyyy"), board.UiCulture);
                 for (int i = 0; i < days.Length; i++) {
                     DateTime item = firstCell.AddDays(i);
                     days[i].Content = item.Day.ToString();
@@ -328,14 +332,14 @@ namespace QingXu
                 var fields = Line();
                 fields.HorizontalAlignment = HorizontalAlignment.Center;
                 fields.Height = 61;
-                fields.Children.Add(TimeField(hour, "小时"));
+                fields.Children.Add(TimeField(hour, L("小时", "Hour")));
                 var divider = Label(":", 27, Ink, true);
                 divider.Margin = new Thickness(9,0,9,5);
                 fields.Children.Add(divider);
-                fields.Children.Add(TimeField(minute, "分钟"));
+                fields.Children.Add(TimeField(minute, L("分钟", "Minute")));
                 panel.Children.Add(fields);
-                NumberGrid(panel, hours, "小时", 1);
-                NumberGrid(panel, minutes, "分钟", 5);
+                NumberGrid(panel, hours, L("小时", "Hour"), 1);
+                NumberGrid(panel, minutes, L("分钟", "Minute"), 5);
                 return panel;
             }
 
@@ -368,7 +372,7 @@ namespace QingXu
                 field.FontWeight = FontWeights.SemiBold;
                 field.MaxLength = 2;
                 field.TextAlignment = TextAlignment.Center;
-                field.ToolTip = name + " · 滚轮或 ↑ ↓ 微调，支持直接输入 0930";
+                field.ToolTip = name + L(" · 滚轮或 ↑ ↓ 微调，支持直接输入 0930", " · Scroll, press ↑ ↓ or type 0930");
                 InputMethod.SetIsInputMethodEnabled(field, false);
                 var frame = Frame(field, 12, "White");
                 frame.BorderThickness = new Thickness(1);
@@ -469,7 +473,7 @@ namespace QingXu
                     !Int32.TryParse(minute.Text, out m) || m < 0 || m >= 60)
                 {
                     validTime = false;
-                    Message("小时范围 00–23，分钟范围 00–59", true);
+                    Message(L("小时范围 00–23，分钟范围 00–59", "Use hours 00–23 and minutes 00–59"), true);
                     return;
                 }
                 validTime = true;
@@ -502,22 +506,22 @@ namespace QingXu
             internal bool Validate()
             {
                 if (!validTime) {
-                    Message("小时范围 00–23，分钟范围 00–59", true);
+                    Message(L("小时范围 00–23，分钟范围 00–59", "Use hours 00–23 and minutes 00–59"), true);
                     return false;
                 }
                 if (!Value.HasValue) {
-                    Message("不设置提醒", false);
+                    Message(L("不设置提醒", "No reminder"), false);
                     return true;
                 }
                 var value = Value.Value;
                 if (value <= DateTime.Now && value != original) {
-                    Message("时间已过，请选择更晚的时间", true);
+                    Message(L("时间已过，请选择更晚的时间", "Choose a future time"), true);
                     return false;
                 }
                 int daysAway = (value.Date - DateTime.Today).Days;
-                string when = daysAway == 0 ? "今天" : daysAway == 1 ? "明天" :
-                    value.ToString(value.Year == DateTime.Today.Year ? "M月d日" : "yyyy年M月d日");
-                Message(when + "  " + value.ToString("HH:mm") + (value <= DateTime.Now ? "  已到时" : "  提醒"), false);
+                string when = daysAway == 0 ? L("今天", "Today") : daysAway == 1 ? L("明天", "Tomorrow") :
+                    board.DateLabel(value);
+                Message(when + "  " + value.ToString("HH:mm") + (value <= DateTime.Now ? L("  已到时", "  Due") : L("  提醒", "")), false);
                 return true;
             }
         }

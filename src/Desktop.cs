@@ -68,6 +68,7 @@ namespace QingXu
         readonly DispatcherTimer clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         Forms.NotifyIcon tray;
         Window popup;
+        Action translateReminder;
         Todo alert;
         bool held, quitting;
         long pressed, previous;
@@ -75,12 +76,24 @@ namespace QingXu
         internal void StartDesktop()
         {
             using (var stream = Asset("app.ico"))
-                tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream, 32, 32), Text = "轻序" };
+                tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream, 32, 32), Text = Title };
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("打开轻序", null, (s,e) => Reveal());
-            menu.Items.Add("新建任务", null, (s,e) => { Reveal(); if (!shade.IsVisible) Edit(null, false); });
+            var openItem = menu.Items.Add("", null, (s,e) => Reveal());
+            var newItem = menu.Items.Add("", null, (s,e) => { Reveal(); if (!shade.IsVisible) Edit(null, false); });
+            var passThrough = new Forms.ToolStripMenuItem("", null, (s,e) => ToggleClickThrough());
+            menu.Items.Add(passThrough);
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("退出轻序", null, (s,e) => Quit());
+            var quitItem = menu.Items.Add("", null, (s,e) => Quit());
+            menu.Opening += delegate {
+                openItem.Text = L("打开轻序", "Open QingXu");
+                newItem.Text = L("新建任务", "New task");
+                passThrough.Text = L("便签鼠标穿透", "Click-through");
+                quitItem.Text = L("退出轻序", "Quit QingXu");
+                passThrough.Visible = mini != null && book.TransparentNotes;
+                passThrough.Checked = ClickThrough;
+                passThrough.ShortcutKeyDisplayString = clickShortcut.Active ? PaperName(clickShortcut) :
+                    clickShortcut.Conflict ? L("热键不可用", "Unavailable") : "";
+            };
             tray.ContextMenuStrip = menu;
             tray.MouseClick += (s,e) => { if (e.Button == Forms.MouseButtons.Left) Toggle(); };
             tray.Visible = true;
@@ -92,12 +105,6 @@ namespace QingXu
             };
             ContentRendered += delegate { input.Focus(); CheckReminders(); };
             SystemParameters.StaticPropertyChanged += WorkAreaChanged;
-            shortcutTimer.Tick += delegate {
-                bool down = GetAsyncKeyState(ControlKey) < 0;
-                if (!down && !held && previous == 0) return;
-                GetLastInputInfo(ref lastInput);
-                ObserveControl(down, lastInput.Time, down && (Keyboard.Modifiers & ~ModifierKeys.Control) != 0);
-            };
             clock.Tick += delegate {
                 DateTime now = DateTime.Now;
                 if (dirty && now.Second % 5 == 0) Save();
@@ -110,14 +117,14 @@ namespace QingXu
                 }
                 CheckReminders();
             };
-            shortcutTimer.Start();
+            StartShortcut();
             clock.Start();
         }
 
         internal void StopDesktop()
         {
             SystemParameters.StaticPropertyChanged -= WorkAreaChanged;
-            shortcutTimer.Stop();
+            StopShortcut();
             clock.Stop();
             if (tray != null) {
                 tray.Visible = false;
@@ -207,7 +214,7 @@ namespace QingXu
         {
             var now = DateTime.Now;
             if (alert != null && book.Items.Contains(alert) && alert.IsDue(now)) return;
-            if (popup != null) { popup.Close(); popup = null; }
+            if (popup != null) { popup.Close(); popup = null; translateReminder = null; }
             alert = book.Items.Where(t => t.IsDue(now)).OrderBy(t => t.Reminder).FirstOrDefault();
             if (alert == null) return;
 
@@ -215,7 +222,8 @@ namespace QingXu
             var panel = new StackPanel();
             var heading = Line();
             heading.Children.Add(Glyph("bell", Accent, 18));
-            heading.Children.Add(Label("   轻序提醒   ·   " + When(item.Reminder.Value), 13, Gray));
+            var reminderLabel = Label("", 13, Gray);
+            heading.Children.Add(reminderLabel);
             panel.Children.Add(heading);
             var title = Written(item.Title, 20);
             title.SetBinding(TextBlock.FontFamilyProperty, new System.Windows.Data.Binding("FontFamily") { Source = input });
@@ -225,9 +233,9 @@ namespace QingXu
             title.Margin = new Thickness(0,12,0,18);
             panel.Children.Add(title);
             var buttons = Line();
-            var snooze = Chip("10 分钟后", () => { item.Reminder = DateTime.Now.AddMinutes(10); Commit(); });
-            var dismiss = Chip("知道了", () => { item.Acknowledged = true; Commit(); });
-            var done = Chip("完成任务", () => Finish(item));
+            var snooze = Chip("", () => { item.Reminder = DateTime.Now.AddMinutes(10); Commit(); });
+            var dismiss = Chip("", () => { item.Acknowledged = true; Commit(); });
+            var done = Chip("", () => Finish(item));
             done.Foreground = Brushes.White;
             done.Background = Paint(Accent);
             dismiss.Margin = new Thickness(9,0,9,0);
@@ -235,7 +243,7 @@ namespace QingXu
             buttons.Children.Add(dismiss);
             buttons.Children.Add(done);
             panel.Children.Add(buttons);
-            popup = CornerWindow("轻序提醒", panel, new Thickness(21));
+            popup = CornerWindow(Title, panel, new Thickness(21));
             popup.Closing += (s,e) => {
                 if (!quitting && alert == item && item.IsDue(DateTime.Now) && book.Items.Contains(item))
                 {
@@ -243,9 +251,18 @@ namespace QingXu
                     Save();
                     alert = null;
                     popup = null;
+                    translateReminder = null;
                     Render();
                 }
             };
+            translateReminder = delegate {
+                popup.Title = L("轻序提醒", "QingXu reminder");
+                reminderLabel.Text = "   " + popup.Title + "   ·   " + When(item.Reminder.Value);
+                snooze.Content = L("10 分钟后", "In 10 min");
+                dismiss.Content = L("知道了", "Dismiss");
+                done.Content = L("完成任务", "Done");
+            };
+            translateReminder();
             popup.Show();
             if (!book.Muted) SystemSounds.Asterisk.Play();
         }

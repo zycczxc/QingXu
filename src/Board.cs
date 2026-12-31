@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,7 +23,6 @@ namespace QingXu
         readonly Grid shade;
         readonly StackPanel sheet;
         readonly DispatcherTimer toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        readonly CultureInfo chinese = CultureInfo.GetCultureInfo("zh-CN");
         readonly ImageBrush highlight = new ImageBrush(Bitmap("Highlight.png"));
         readonly ImageSource tape = Bitmap("Tape.png");
         List<Todo> active;
@@ -39,8 +37,9 @@ namespace QingXu
         public Board(TaskBook data, Storage files)
         {
             book = data;
+            clickShortcut = new PaperShortcut(3, SlashKey, book.ClickThroughKey, book.ClickThroughModifiers);
+            transparencyShortcut = new PaperShortcut(4, PeriodKey, book.TransparencyKey, book.TransparencyModifiers);
             storage = files;
-            Title = "轻序";
             Icon = Bitmap("logo.png");
             FontFamily = new FontFamily("Segoe UI, Microsoft YaHei UI");
             FontSize = 14;
@@ -116,6 +115,7 @@ namespace QingXu
                 if (action != null) { action(); Commit(); }
             };
             BindDragging();
+            ApplyLanguage();
             Render();
         }
 
@@ -137,6 +137,7 @@ namespace QingXu
             if (e.Key == Key.Escape)
             {
                 if (dragTask != null) EndDrag(false);
+                else if (shade.IsVisible && backToSettings) Preferences();
                 else if (shade.IsVisible) CloseSheet();
                 else if (searchBox.IsVisible) ShowSearch(false);
                 else Conceal();
@@ -183,7 +184,7 @@ namespace QingXu
             try { storage.Save(book); dirty = false; return true; }
             catch (Exception ex) {
                 dirty = true;
-                Notice("保存失败，将自动重试。" + ex.Message);
+                Notice(L("保存失败，将自动重试。", "Save failed. Retrying automatically. ") + ex.Message);
                 return false;
             }
         }
@@ -222,7 +223,7 @@ namespace QingXu
             task.InProgress = false;
             task.Completed = DateTime.Now;
             Commit();
-            if (!dirty) Notice("已完成  " + task.Title, () => {
+            if (!dirty) Notice(L("已完成  ", "Completed  ") + task.Title, () => {
                 task.Completed = null;
                 task.Note = position;
                 if (position != null) task.InProgress = true;
@@ -236,14 +237,14 @@ namespace QingXu
             book.Items.Remove(task);
             CloseSheet();
             Commit();
-            if (!dirty) Notice("已删除  " + task.Title, () => book.Items.Insert(index, task));
+            if (!dirty) Notice(L("已删除  ", "Deleted  ") + task.Title, () => book.Items.Insert(index, task));
         }
 
         string When(DateTime time)
         {
             int days = (time.Date - DateTime.Today).Days;
-            string day = days == 0 ? "今天" : days == 1 ? "明天" : days == -1 ? "昨天" :
-                time.ToString(time.Year == DateTime.Today.Year ? "M月d日" : "yyyy年M月d日", chinese);
+            string day = days == 0 ? L("今天", "Today") : days == 1 ? L("明天", "Tomorrow") : days == -1 ? L("昨天", "Yesterday") :
+                DateLabel(time);
             return day + " " + time.ToString("HH:mm");
         }
 
@@ -256,8 +257,8 @@ namespace QingXu
             focusCount = book.FocusCount(active);
             RefreshMini();
             RefreshNotes();
-            Part<TextBlock>("Today").Text = lastRefresh.ToString("M月d日    dddd", chinese);
-            Part<TextBlock>("Mode").Text = book.Manual ? "手动排序" : "紧急优先";
+            Part<TextBlock>("Today").Text = lastRefresh.ToString(L("M月d日    dddd", "ddd, MMM d"), UiCulture);
+            Part<TextBlock>("Mode").Text = book.Manual ? L("手动排序", "Manual") : L("紧急优先", "By urgency");
             DrawTimeline(lastRefresh);
             RenderQueue();
             Part<TextBlock>("DoneCount").Text = (book.Items.Count - active.Count).ToString();
@@ -265,7 +266,7 @@ namespace QingXu
             current.Children.Clear();
             Part<TextBlock>("Next").Visibility = focusCount > 1 ? Visibility.Visible : Visibility.Collapsed;
             int running = active.Count(t => t.InProgress);
-            Part<TextBlock>("Next").Text = running > 1 ? "同时进行 " + running + " 项" : "接下来";
+            Part<TextBlock>("Next").Text = running > 1 ? L("同时进行 " + running + " 项", running + " in progress") : L("接下来", "Up next");
             for (int i = 0; i < focusCount; i++)
             {
                 var panel = i == 0 ? current : focusList;
@@ -277,11 +278,11 @@ namespace QingXu
                 var mark = Frame(Glyph("check", Accent, 32), 31, "#E1EEDB");
                 mark.Height = mark.Width = 62;
                 empty.Children.Add(mark);
-                var title = Written(active.Count == 0 ? "添加第一件任务" : "选择要聚焦的任务", 23);
+                var title = Written(active.Count == 0 ? L("添加第一件任务", "Add your first task") : L("选择要聚焦的任务", "Choose a task to focus on"), 23);
                 title.HorizontalAlignment = HorizontalAlignment.Center;
                 title.Margin = new Thickness(0,18,0,8);
                 empty.Children.Add(title);
-                empty.Children.Add(Label(active.Count == 0 ? "在下方写下任务，按回车添加" : "从左侧拖入任务，开始聚焦", 14, Gray));
+                empty.Children.Add(Label(active.Count == 0 ? L("在下方写下任务，按回车添加", "Type a task below and press Enter") : L("从左侧拖入任务，开始聚焦", "Drag a task here from the left"), 14, Gray));
                 focusList.Children.Add(empty);
             }
         }
@@ -298,7 +299,7 @@ namespace QingXu
             focusScroll.ScrollToTop();
             Commit();
             if (!dirty && previous != null && previous != task) {
-                Notice("已暂停  " + previous.Title, () => {
+                Notice(L("已暂停  ", "Paused  ") + previous.Title, () => {
                     task.Deferred = deferred;
                     book.Start(previous);
                 });
@@ -309,7 +310,7 @@ namespace QingXu
         {
             var content = Line();
             bool running = task.InProgress;
-            string text = running ? "暂停" : "开始";
+            string text = running ? L("暂停", "Pause") : L("开始", "Start");
             string color = prominent && !running ? "White" : prominent ? Accent : "#778E89";
             content.Children.Add(Glyph(running ? "pause" : "play", color, 13, true));
             if (prominent) {
@@ -317,9 +318,9 @@ namespace QingXu
                 caption.Margin = new Thickness(6,0,0,0);
                 content.Children.Add(caption);
             }
-            var button = ActionButton(content, () => ToggleWork(task), task.Note != null ? "暂停并收回桌面便签" : text + "这项任务");
+            var button = ActionButton(content, () => ToggleWork(task), task.Note != null ? L("暂停并收回桌面便签", "Pause and return note to notebook") : text + L("这项任务", " task"));
             button.Margin = new Thickness(0,0,7,0);
-            button.Width = prominent ? 75 : 32;
+            button.Width = prominent ? (English ? 83 : 75) : 32;
             if (prominent) button.Background = Paint(running ? "#C0FFFFFF" : Accent);
             return button;
         }
@@ -354,7 +355,7 @@ namespace QingXu
             var check = Glyph("check", Accent, large ? 23 : 19);
             check.Visibility = Visibility.Hidden;
             ring.Children.Add(check);
-            var complete = ActionButton(ring, () => Finish(task), "完成任务");
+            var complete = ActionButton(ring, () => Finish(task), L("完成任务", "Complete task"));
             complete.Width = large ? 42 : 35;
             complete.Height = 40;
             complete.Padding = new Thickness(0);
@@ -378,14 +379,14 @@ namespace QingXu
                     status.Margin = new Thickness(0,0,6,0);
                     meta.Children.Add(status);
                 }
-                var state = Label(task.Note != null ? "已贴 · 进行中" : task.InProgress ? "正在做" : "下一项", 13, Accent, true);
+                var state = Label(task.Note != null ? L("已贴 · 进行中", "Posted") : task.InProgress ? L("正在做", "In progress") : L("下一项", "Next"), 13, Accent, true);
                 state.Margin = new Thickness(0,0,10,0);
                 meta.Children.Add(state);
             }
             if (task.Priority > 0 && large)
             {
                 meta.Children.Add(Level(task.Priority));
-                var priority = Label(task.Priority == 3 ? "重要" : Priorities[task.Priority], 12.5, task.Priority == 3 ? Colors[3] : Gray);
+                var priority = Label(task.Priority == 3 ? L("重要", "High") : Priorities[task.Priority], 12.5, task.Priority == 3 ? Colors[3] : Gray);
                 priority.Margin = new Thickness(5,0,0,0);
                 meta.Children.Add(priority);
             }
@@ -396,13 +397,13 @@ namespace QingXu
             alarmLine.Children.Add(Glyph(task.Acknowledged ? "clock" : "bell", timeColor, large ? 16 : 13));
             if (large || timed)
             {
-                string caption = timed ? (task.Acknowledged ? "已提醒  " : "") + When(task.Reminder.Value) : "添加提醒";
+                string caption = timed ? (task.Acknowledged ? L("已提醒  ", "Sent  ") : "") + When(task.Reminder.Value) : L("添加提醒", "Set reminder");
                 var time = Label(caption, large ? 13 : 12, timeColor);
                 time.Margin = new Thickness(6,0,0,0);
                 alarmLine.Children.Add(time);
             }
             var alarm = ActionButton(alarmLine, () => Edit(task, false, true),
-                timed ? "修改提醒  " + When(task.Reminder.Value) : "添加提醒");
+                timed ? L("修改提醒  ", "Edit reminder  ") + When(task.Reminder.Value) : L("添加提醒", "Set reminder"));
             alarm.Padding = new Thickness(large ? 9 : 4,0,large ? 9 : 4,0);
             alarm.Margin = new Thickness(4,0,large ? 9 : 0,0);
             alarm.Height = 32;
@@ -419,7 +420,7 @@ namespace QingXu
             Button post = null;
             if (large && task.Note == null)
             {
-                post = ActionButton(Glyph("pin", Gray, 16), () => PostNote(task, FreeSpot()), "贴到桌面并开始，隐藏轻序后可见");
+                post = ActionButton(Glyph("pin", Gray, 16), () => PostNote(task, FreeSpot()), L("贴到桌面并开始，隐藏轻序后可见", "Start and post to desktop when hidden"));
                 post.Visibility = Visibility.Collapsed;
                 tools.Children.Add(post);
             }
@@ -459,7 +460,7 @@ namespace QingXu
             if (first) content.Children.Add(name);
             body.Children.Add(content);
 
-            row.ToolTip = task.Title + "\n单击编辑 · 拖动排序";
+            row.ToolTip = task.Title + L("\n单击编辑 · 拖动排序", "\nClick to edit · Drag to reorder");
             ToolTipService.SetInitialShowDelay(row, 850);
             row.MouseEnter += delegate {
                 if (!first) row.Background = Paint("#18338373");
