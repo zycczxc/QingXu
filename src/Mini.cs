@@ -26,8 +26,6 @@ namespace QingXu
         string noteDraft = "";
         bool composing;
         BitmapImage binding, paper, sticky;
-        readonly FontFamily handwriting = new FontFamily(
-            new Uri("pack://application:,,,/"), "./#QingXu Note, KaiTi, Microsoft YaHei UI, Segoe UI Emoji");
         const string PenInk = "#20324D";
 
         Window CornerWindow(string title, UIElement content, Thickness padding)

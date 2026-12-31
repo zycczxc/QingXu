@@ -56,8 +56,7 @@ namespace QingXu
             root.Height = 698;
             root.Background = new ImageBrush(Bitmap("Spread.jpg"));
             root.Clip = new RectangleGeometry(new Rect(0, 0, root.Width, root.Height), 13, 13);
-            foreach (var name in new[] { "Wordmark", "FocusTitle", "Today", "Next", "Input", "Hint" })
-                Part<FrameworkElement>(name).SetValue(TextBlock.FontFamilyProperty, handwriting);
+            ApplyWritingFont();
             var frame = new Grid { Margin = new Thickness(26) };
             var shadow = Frame(null, 13, "#F8EED3");
             shadow.Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 5, Opacity = .19 };

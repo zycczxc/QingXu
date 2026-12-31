@@ -230,7 +230,7 @@ namespace QingXu
                         DockTo(row, link, Dock.Right);
                     }
                     var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    info.Children.Add(Label(task.Title));
+                    info.Children.Add(CustomWritingFont ? Written(task.Title, 15) : Label(task.Title));
                     info.Children.Add(Label(When(task.Completed.Value) + " 完成", 12, Gray));
                     var check = new CheckBox { Style = checkStyle, Content = info, IsChecked = keep.Contains(task),
                         ToolTip = task.Title, Margin = new Thickness(0,1,6,1) };
@@ -254,6 +254,12 @@ namespace QingXu
         void Preferences()
         {
             OpenSheet("设置");
+            var fonts = new DockPanel { Margin = new Thickness(0,0,0,9) };
+            DockTo(fonts, Chip("更改", EditFonts), Dock.Right);
+            var currentFonts = Label("任务字体    " + SelectedFont(ChineseFonts, book.ChineseFont).Name +
+                "  ·  " + SelectedFont(EnglishFonts, book.EnglishFont).Name);
+            fonts.Children.Add(currentFonts);
+            sheet.Children.Add(fonts);
             Choice("双击 Ctrl 显示或隐藏", !book.DisableShortcut, delegate {
                 book.DisableShortcut = !book.DisableShortcut;
                 Save();

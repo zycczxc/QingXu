@@ -31,6 +31,12 @@ namespace QingXu
                 Text = titleText, MaxLength = 300,
                 FontSize = 16, FontWeight = FontWeights.SemiBold, ToolTip = "任务名称"
             };
+            if (CustomWritingFont)
+            {
+                title.FontFamily = handwriting;
+                title.FontSize = 18;
+                title.FontWeight = FontWeights.Normal;
+            }
             var placeholder = Label("任务名称", 16, Gray);
             placeholder.IsHitTestVisible = false;
             placeholder.Margin = new Thickness(14,0,0,0);

@@ -8,12 +8,18 @@ try {
     $references = $libraries | ForEach-Object { '/reference:' + (Join-Path $framework "$_.dll") }
     $target = 'QingXu.exe'
     $assembly = [IO.Path]::GetFileNameWithoutExtension($target)
-    $resources = Get-ChildItem assets -File | Where-Object Extension -ne '.ttf' | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+    $resources = @(Get-ChildItem assets -File | Where-Object Extension -ne '.ttf' | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" })
     # WPF resolves pack font URIs through the assembly's .g.resources stream.
     $fontResource = [IO.Path]::GetTempFileName()
     $writer = [Resources.ResourceWriter]::new($fontResource)
     try {
         $writer.AddResource('note.ttf', [IO.File]::OpenRead((Resolve-Path 'assets/note.ttf').Path), $true)
+        foreach ($font in Get-ChildItem assets/fonts -File | Where-Object Extension -in '.ttf','.otf') {
+            $license = [IO.Path]::ChangeExtension($font.FullName, '.txt')
+            if (!(Test-Path -LiteralPath $license)) { throw "Missing font license: $license" }
+            $resources += "/resource:$license,fonts.$($font.BaseName).txt"
+            $writer.AddResource("fonts/$($font.Name)", [IO.File]::OpenRead($font.FullName), $true)
+        }
     } finally {
         $writer.Dispose()
     }

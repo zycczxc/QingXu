@@ -49,6 +49,10 @@ namespace QingXu
         public int Limit { get; set; }
         [DataMember]
         public bool Muted { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public string ChineseFont { get; set; }
+        [DataMember(EmitDefaultValue = false)]
+        public string EnglishFont { get; set; }
         // Keep the user's shortcut preference across the switch to Ctrl.
         [DataMember(Name = "DisableSpace")]
         public bool DisableShortcut { get; set; }

@@ -218,6 +218,7 @@ namespace QingXu
             heading.Children.Add(Label("   轻序提醒   ·   " + When(item.Reminder.Value), 13, Gray));
             panel.Children.Add(heading);
             var title = Written(item.Title, 20);
+            title.SetBinding(TextBlock.FontFamilyProperty, new System.Windows.Data.Binding("FontFamily") { Source = input });
             title.TextWrapping = TextWrapping.Wrap;
             title.MaxHeight = 74;
             title.ToolTip = item.Title;
