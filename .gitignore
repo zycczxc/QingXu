@@ -1,0 +1,10 @@
+/QingXu.exe
+*.pdb
+bin/
+obj/
+.vs/
+tasks.json
+tasks.json.bak
+tasks.json.tmp
+Thumbs.db
+Desktop.ini
